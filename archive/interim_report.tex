@@ -1,0 +1,486 @@
+% =====================================================================
+% Interim report, C191A Fall 2026.
+%
+% Rebuilt from the compiled PDF (main.pdf) because the original main.tex
+% was not available. Class, margins, fonts, title block, spacing, figure
+% sizes, wrap widths and the four TikZ drawings are set to the values
+% measured in that PDF. The wording of the existing sections is unchanged.
+%
+% Additions are marked  % NEW ... % end NEW, edits to existing lines
+% are marked  % CHANGED.
+%
+% Files needed next to this one:
+%   figures/fig_spectral.pdf   (existing)
+%   figures/fig_grover.pdf     (existing)
+%   figures/fig_welded.pdf     (new, made by fig_welded.py)
+% =====================================================================
+\documentclass[11pt]{article}
+
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{wrapfig}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\ket}[1]{\mathinner{|#1\rangle}}
+\newcommand{\bra}[1]{\mathinner{\langle#1|}}
+\newcommand{\col}[1]{\ket{\mathrm{col}_{#1}}}
+
+% Node styles for the drawings (sizes and colours as in the original).
+\tikzset{
+  vtx/.style={circle,draw=black!70,fill=blue!12,inner sep=0pt},
+  root/.style={circle,draw=black!80,fill=orange!45,inner sep=0pt},
+}
+
+\title{From Heat Diffusion to Quantum Walks: A Spectral Perspective\\[4.87pt]
+  \large Applications to Grover Search and Welded Tree Traversal\\[2.35pt]
+  \normalsize Interim Report --- C191A, Fall 2026}
+\author{Mads Moegelvang \and Niccol\`o Pasi \and Justin Stoica}
+\date{November 24, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Heat diffusion on a graph and a quantum walk on the same graph are driven by
+the same matrix, the graph Laplacian. Yet they behave very differently:
+diffusion smooths everything out and forgets where it started, while a quantum
+walk keeps its memory and can interfere with itself. Our project asks when this
+difference gives a quantum algorithm an advantage. We first show that Grover
+search is a quantum walk on the complete graph, and then turn to the
+welded-tree graph, where a quantum walk finds the exit exponentially faster
+than any classical algorithm. This interim report outlines the planned
+structure of the final report, explains the motivation, and presents the
+theory and simulations we have completed so far.
+\end{abstract}
+
+% =====================================================================
+\section{Planned structure of the final report}
+\label{sec:structure}
+
+The final report will follow one question: \emph{when does unitary evolution
+on a graph beat diffusion, and why?} It will have the following parts, each
+with its current status.
+\begin{enumerate}
+  \item \textbf{Context and motivation.} Heat diffusion as intuition, and the
+    question of what changes when the dynamics is unitary.\\
+    \emph{Status: drafted (Section~\ref{sec:context}).}
+
+  \item \textbf{Spectral framework: one operator, two evolutions.} Diffusion
+    and the quantum walk are built from the same Laplacian; diffusion damps
+    its eigenmodes, while the quantum walk only rotates their phases, which
+    allows interference.\\
+    \emph{Status: done, theory and simulation (Section~\ref{sec:spectral}).}
+
+  \item \textbf{Warm-up: Grover search on the complete graph.} The quantum
+    walk on $K_N$ is exactly Grover's diffusion operator, giving a fully
+    understood quadratic speedup.\\
+    \emph{Status: done, theory and simulation (Section~\ref{sec:grover}).}
+
+  \item \textbf{Main application: welded trees.} A classical walk is trapped
+    in the exponentially large middle of the graph, while the quantum walk
+    reduces to a walk on a line and crosses quickly.\\
+    % CHANGED: the classical comparison is no longer only planned
+    \emph{Status: partly done; reduction to a line derived and verified, first
+    comparison with the classical walk done (Section~\ref{sec:welded}),
+    explanation of the crossing time and scaling planned
+    (Section~\ref{sec:next}).}
+
+  \item \textbf{Discussion and limitations.} What our simulations show and do
+    not show compared to the formal results.\\
+    \emph{Status: planned (Section~\ref{sec:next}).}
+\end{enumerate}
+
+% =====================================================================
+\section{Context and motivation}
+\label{sec:context}
+
+Imagine heat spreading through a network. Each vertex shares heat with its
+neighbours, so hot and cold spots even out over time. Mathematically this is
+the heat equation $\dot p=-Lp$, where $L=D-A$ is the graph Laplacian, and its
+solution $p(t)=e^{-tL}p(0)$ also describes a random walker hopping between
+vertices. Random walks of this kind are the basis of many classical algorithms
+for exploring and searching graphs.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_spectral.pdf}
+  \caption{Diffusion and the quantum walk on a ring of $101$ vertices, both
+  generated by the ring's Laplacian $L=2I-A$ and started at vertex $0$.
+  (a) Probability under $e^{-tL}$. (b) Probability under $e^{-itL}$.
+  (c) Width of the distribution: $\sqrt{2t}$ for diffusion and $\sqrt{2}\,t$
+  for the quantum walk.}
+  \label{fig:spectral}
+\end{figure}
+
+A quantum walk uses the same matrix but evolves according to the
+Schr\"odinger equation, giving $\ket{\psi(t)}=e^{-itL}\ket{\psi(0)}$~\cite{farhi1998,childs2025}. The only change is a factor of $i$, but it
+changes everything. Diffusion damps every pattern on the graph until only the
+uniform distribution is left. The quantum walk damps nothing; it only shifts
+phases. It therefore never forgets its starting point, and amplitudes arriving
+along different paths can add up or cancel.
+
+Our question is: \emph{when does this difference make a quantum algorithm
+faster, and what kind of graph makes it possible?} We study two examples. On
+the complete graph, the quantum walk reproduces Grover's search
+algorithm~\cite{grover1996} and its quadratic speedup. On the welded-tree
+graph~\cite{childs2003}, a classical walker gets lost in the exponentially large
+middle of the graph, while the quantum walk travels straight through, giving
+an exponential speedup. Our aim is a clear, self-contained explanation of
+these results that a fellow student can follow, supported by our own
+simulations and visualisations.
+
+% =====================================================================
+\section{Theory and preliminary results}
+\label{sec:results}
+
+\subsection{Spectral framework: one operator, two evolutions}
+\label{sec:spectral}
+
+% The number in brackets is the number of shortened text lines, as in the
+% original layout.
+\begin{wrapfigure}[8]{r}{0.36\textwidth}
+  \centering
+  \vspace{-1.2em}
+  \begin{tikzpicture}
+    \node[vtx,minimum size=5mm,font=\scriptsize] (a) at (0,0.88)    {1};
+    \node[vtx,minimum size=5mm,font=\scriptsize] (b) at (0,0)       {2};
+    \node[vtx,minimum size=5mm,font=\scriptsize] (c) at (0.88,0.44) {3};
+    \node[vtx,minimum size=5mm,font=\scriptsize] (d) at (1.84,0.44) {4};
+    \draw[thick,black!70] (a)--(b) (a)--(c) (b)--(c) (c)--(d);
+  \end{tikzpicture}\\[0.3em]
+  {\small$L=\begin{pmatrix}
+     2 & -1 & -1 & 0\\
+    -1 &  2 & -1 & 0\\
+    -1 & -1 &  3 & -1\\
+     0 &  0 & -1 & 1
+  \end{pmatrix}$}
+\end{wrapfigure}
+For a graph with adjacency matrix $A$ and degree matrix $D$, the Laplacian is
+$L=D-A$ (example on the right). It is symmetric, so it has real eigenvalues
+$\lambda_k\ge 0$ and orthonormal eigenvectors $\ket{\phi_k}$, which we can
+think of as the ``vibration modes'' of the graph. Using $L$ as the Hamiltonian
+is natural: $L$ is the graph version of $-\nabla^2$, so the quantum walk is
+simply a free particle hopping between vertices. Both walks are built from the
+same modes:
+\begin{equation}
+  \underbrace{p(t)=\sum_k e^{-\lambda_k t}\,c_k\ket{\phi_k}}_{\text{diffusion}}
+  \qquad\qquad
+  \underbrace{\ket{\psi(t)}=\sum_k e^{-i\lambda_k t}\,c_k\ket{\phi_k}}_{\text{quantum walk}}
+  \label{eq:modes}
+\end{equation}
+where $c_k$ is the overlap of the initial state with mode $k$. In diffusion
+every mode decays and only the uniform one survives, so the walker forgets
+where it started. In the quantum walk no mode decays; the modes only change
+phase. The amplitude to go between two vertices is then a sum over all walks
+connecting them, with every step contributing a factor $-i$, so walks of
+different length can cancel. This interference is what the algorithms below
+exploit.
+
+% NEW: methods
+\paragraph{Methods.}
+All simulations are written in Python with NumPy. For each graph we build the
+matrix $L$ (or $A$) and diagonalise it, so both evolutions in
+Eq.~\eqref{eq:modes} are exact at any time $t$. The full welded tree has
+$2^{n+2}-2$ vertices, so we simulate it directly only for small $n$ and use
+the line model of Section~\ref{sec:welded} for larger $n$.
+% end NEW
+
+We simulated both walks on a ring of $101$ vertices, starting from a single
+vertex (Figure~\ref{fig:spectral}). The classical walker spreads as a smooth
+bump whose width grows like $\sqrt{2t}$. The quantum walker moves out as two
+sharp fronts with interference ripples behind them, and its width grows like
+$\sqrt{2}\,t$: it spreads ballistically rather than diffusively.
+
+\subsection{Warm-up: Grover search on the complete graph}
+\label{sec:grover}
+
+\begin{wrapfigure}[9]{r}{0.30\textwidth}
+  \centering
+  \vspace{-1.4em}
+  \begin{tikzpicture}
+    \foreach \i in {0,...,5} \coordinate (p\i) at ({90-60*\i}:1.045);
+    \foreach \i/\j in {0/1,0/2,0/3,0/4,0/5,1/2,1/3,1/4,1/5,2/3,2/4,2/5,3/4,3/5,4/5}
+      \draw[black!45] (p\i)--(p\j);
+    \foreach \i in {1,...,5} \node[vtx,minimum size=4.5mm] at (p\i) {};
+    \node[root,minimum size=5mm,font=\scriptsize] at (p0) {$w$};
+  \end{tikzpicture}\\[0.2em]
+  {\scriptsize $K_6$ with marked vertex $w$}
+\end{wrapfigure}
+On the complete graph $K_N$ every vertex is connected to every other, so there
+is no structure to exploit. Here $L=N\bigl(I-\ket{s}\bra{s}\bigr)$, where
+$\ket{s}$ is the uniform superposition. Since $L$ only has the eigenvalues $0$
+and $N$, running the walk for time $t=\pi/N$ gives
+\begin{equation}
+  e^{-iL\pi/N}=2\ket{s}\bra{s}-I,
+  \label{eq:grover}
+\end{equation}
+which is exactly Grover's diffusion operator. Alternating it with an oracle
+that flips the sign of the marked vertex $w$ rotates the state from $\ket{s}$
+towards $\ket{w}$ by an angle $2\theta$ per query, where
+$\sin\theta=1/\sqrt{N}$. The success probability after $q$ queries is
+$\sin^2((2q+1)\theta)$, which reaches one after about $\frac{\pi}{4}\sqrt{N}$
+queries.
+
+We built $L$ for $K_N$, computed $e^{-iL\pi/N}$ numerically, and confirmed
+that it equals $2\ket{s}\bra{s}-I$ to machine precision. For $N=256$ the
+simulated success probability follows the predicted curve and peaks at $q=12$,
+when classical search has only reached about $5\%$
+(Figure~\ref{fig:grover}). The queries needed for success probability $1/2$
+grow like $\frac{\pi}{8}\sqrt{N}$, compared to $N/2$ classically.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_grover.pdf}
+  \caption{Grover search as a quantum walk on $K_N$. (a) Success probability
+  after $q$ oracle queries for $N=256$: simulated walk (dots), theory
+  $\sin^2((2q+1)\theta)$ (light line), and classical search (blue).
+  (b) Queries needed for success probability at least $1/2$.}
+  \label{fig:grover}
+\end{figure}
+
+\subsection{Main application: welded trees}
+\label{sec:welded}
+
+\begin{wrapfigure}[6]{r}{0.42\textwidth}
+  \centering
+  \vspace{-1.2em}
+  \begin{tikzpicture}[x=0.78cm,y=0.5cm]
+    \node[root,fill=orange!35,minimum size=3.6mm,
+          label={[font=\small,label distance=1pt]left:in}]   (in)  at (0,0) {};
+    \node[root,fill=orange!35,minimum size=3.6mm,
+          label={[font=\small,label distance=1pt]right:out}] (out) at (5,0) {};
+    \foreach \k/\y in {1/1,2/-1} {
+      \node[vtx,minimum size=3.2mm] (a\k) at (1,\y) {};
+      \node[vtx,minimum size=3.2mm] (d\k) at (4,\y) {};
+    }
+    \foreach \k/\y in {1/1.5,2/0.5,3/-0.5,4/-1.5} {
+      \node[vtx,minimum size=3.2mm] (b\k) at (2,\y) {};
+      \node[vtx,minimum size=3.2mm] (c\k) at (3,\y) {};
+    }
+    \draw[thick,black!65]
+      (in)--(a1) (in)--(a2) (a1)--(b1) (a1)--(b2) (a2)--(b3) (a2)--(b4)
+      (out)--(d1) (out)--(d2) (d1)--(c1) (d1)--(c2) (d2)--(c3) (d2)--(c4);
+    \draw[black!45]
+      (b1)--(c2) (c2)--(b3) (b3)--(c1) (c1)--(b2)
+      (b2)--(c4) (c4)--(b4) (b4)--(c3) (c3)--(b1);
+    \node[font=\scriptsize,text=black!60] at (2.5,-2.2) {random cycle};
+  \end{tikzpicture}\hspace{0.3333em}\mbox{}% sketch sits 1.8pt left of centre, as in the original
+\end{wrapfigure}
+In the welded-tree problem of Childs \emph{et al.}~\cite{childs2003}, two
+binary trees of depth $n$ have their leaves joined by a random cycle (sketch
+on the right). Starting from the entrance, we can only learn the graph by
+asking an oracle for the neighbours of a vertex, and the task is to find the
+exit. The number of vertices doubles at each level towards the middle, so a
+classical random walker is pushed into the centre and gets lost; Childs
+\emph{et al.} show that \emph{any} classical algorithm needs exponentially
+many queries in $n$. Following them we use $H=A$; since almost every vertex
+has degree $3$, this differs from $H=L$ only at the two roots.
+
+\paragraph{Reduction to a line.}
+Number the levels of the welded tree $j=0,1,\dots,2n+1$ from entrance to exit.
+Level $j$ has $N_j=2^{j}$ vertices in the left tree ($j\le n$) and
+$N_j=2^{2n+1-j}$ in the right tree ($j\ge n+1$). Define the \emph{column
+state} of level $j$ as the uniform superposition over its vertices,
+\begin{equation}
+  \col{j}=\frac{1}{\sqrt{N_j}}\sum_{a\in\text{level }j}\ket{a}.
+  \label{eq:col}
+\end{equation}
+We now apply $A$ to $\col{j}$. Applying $A$ to a vertex gives the sum of its
+neighbours, so $A\col{j}$ is a sum over all neighbours of all vertices on
+level $j$. Take a level $j<n$ in the left tree:
+\begin{itemize}
+  \item Each vertex on level $j$ has two children, and each vertex on level
+    $j+1$ has exactly one parent. Every vertex on level $j+1$ therefore
+    appears once, giving
+    $\frac{1}{\sqrt{N_j}}\sqrt{N_{j+1}}\,\col{j+1}=\sqrt{2}\,\col{j+1}$.
+  \item Each vertex on level $j-1$ is the parent of two vertices on level
+    $j$, so it appears twice, giving
+    $\frac{2}{\sqrt{N_j}}\sqrt{N_{j-1}}\,\col{j-1}=\sqrt{2}\,\col{j-1}$.
+\end{itemize}
+In the middle, every leaf has exactly two neighbours among the leaves of the
+other tree, and both trees have the same number of leaves, which gives a
+coupling of $2$. The right tree is the mirror image. Altogether,
+\begin{equation}
+  A\col{j}=h_{j-1}\col{j-1}+h_j\col{j+1},
+  \qquad
+  h_j=\begin{cases}
+    2 & j=n,\\
+    \sqrt{2} & \text{otherwise.}
+  \end{cases}
+  \label{eq:line}
+\end{equation}
+So $A$ maps the span of the column states into itself. The walk starts in
+$\ket{\mathrm{in}}=\col{0}$ and can therefore never leave this
+$(2n+2)$-dimensional subspace, although the full graph has $2^{n+2}-2$
+vertices. Inside it, the walk is a particle hopping on a line with a single
+defect in the middle:
+\begin{center}
+  \begin{tikzpicture}[x=1.05cm,every label/.style={font=\scriptsize}]
+    \node[root,minimum size=4mm,label=below:$0$]       (n0) at (0,0)   {};
+    \node[vtx,minimum size=4mm,label=below:$1$]        (n1) at (1,0)   {};
+    \node                                              (e1) at (2,0)   {$\cdots$};
+    \node[vtx,minimum size=4mm,label=below:$n$]        (n2) at (3,0)   {};
+    \node[vtx,minimum size=4mm,label=below:$n{+}1$]    (n3) at (4.2,0) {};
+    \node                                              (e2) at (5.2,0) {$\cdots$};
+    \node[vtx,minimum size=4mm,label=below:$2n$]       (n4) at (6.2,0) {};
+    \node[root,minimum size=4mm,label=below:$2n{+}1$]  (n5) at (7.2,0) {};
+    \draw[thick] (n0)--node[above,font=\scriptsize]{$\sqrt{2}$}(n1)
+                 (n1)--(e1) (e1)--(n2) (n3)--(e2) (e2)--(n4)
+                 (n4)--node[above,font=\scriptsize]{$\sqrt{2}$}(n5);
+    \draw[very thick,orange!80!black]
+                 (n2)--node[above,font=\scriptsize,text=black]{$2$}(n3);
+  \end{tikzpicture}
+\end{center}
+Note that the random cycle plays no role in this argument: only the number of
+neighbours each vertex has on the adjacent levels matters. We confirmed the
+reduction numerically for $n=5$ ($126$ vertices): $A$ maps the column states
+into themselves to machine precision, and evolving the full graph and the line
+from the entrance gives the same amplitudes to within $10^{-15}$. Already at
+$t=5$ the probability of being at the exit is $0.68$.
+
+% NEW: welded-tree figure and first results
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_welded.pdf}
+  \caption{Diffusion and the quantum walk on the welded tree, both started
+  at the entrance and computed with the line model. (a) Probability on each
+  level under $e^{-tL}$ for $n=10$. (b) Probability on each level under
+  $e^{-itA}$ for $n=10$. (c) Probability of being at the exit as a function
+  of the depth $n$: first peak for the quantum walk, long-time value for the
+  classical walk.}
+  \label{fig:welded}
+\end{figure}
+
+\paragraph{Classical versus quantum walk.}
+The same argument works for diffusion: started at the entrance, the classical
+walk also stays uniform on each level, so both walks can be followed on the
+line. We simulated them for $n=10$ (Figure~\ref{fig:welded}). The classical
+walker moves quickly into the middle, where most of the vertices are, and
+stays there. Its probability of being at the exit slowly climbs to
+$1/(2^{n+2}-2)$, the value for a walker spread evenly over the whole graph.
+The quantum walker crosses as a sharp front. Part of it is reflected at the
+weld, and the rest arrives at the exit after a time $t\approx 0.72\,n+1.5$,
+which grows only linearly with the depth. The first peak of the exit
+probability is $0.68$, $0.54$, $0.40$ and $0.28$ for $n=5$, $10$, $20$ and
+$40$: it falls slowly, roughly like $1/\sqrt{n}$. At $n=40$ the graph has
+about $4\times10^{12}$ vertices, and the classical walker is at the exit with
+probability $2\times10^{-13}$.
+% end NEW
+
+% =====================================================================
+\section{Next steps}
+\label{sec:next}
+
+Following the feedback on our proposal, we have narrowed the scope: Szegedy's
+discrete-time framework will only be mentioned briefly, so that we can focus
+on the welded trees.
+% NEW: response to the feedback
+The feedback also pointed out that simulations of the full graph are limited
+to small sizes. The line model removes this limit for the walks we study, so
+we will use it for the scaling plots and spend the remaining time on the
+theory. We will also read the suggested paper by Babbush
+\emph{et al.}~\cite{babbush2023} on simulating coupled classical oscillators
+and mention it as related work.
+% end NEW
+The remaining work is:
+\begin{itemize}
+  % CHANGED: the comparison this bullet planned is now in Section 3.3
+  \item \textbf{Welded trees} (Nov 24--30): understand the crossing time seen
+    in Figure~\ref{fig:welded} and summarise the idea behind the classical
+    lower bound~\cite{childs2003}. If time permits, look at the reflection at
+    the weld and at what happens when the level symmetry is slightly broken.
+  \item \textbf{Discussion} (Nov 28--Dec 4): our simulations illustrate the
+    mechanism behind the speedup but do not prove the query-complexity bounds,
+    which rely on the oracle analysis in~\cite{childs2003}. We will also
+    stress that the line model is an analytical tool: the algorithm itself
+    does not know which level a vertex belongs to.
+  \item \textbf{Writing} (Nov 28--Dec 4): full versions of all sections.
+  \item \textbf{Poster} (Dec 5--10): based on the figures from the report.
+\end{itemize}
+
+% =====================================================================
+\begin{thebibliography}{9}
+
+\bibitem{farhi1998}
+E.~Farhi and S.~Gutmann, Quantum computation and decision trees,
+\emph{Phys. Rev. A} \textbf{58}, 915--928 (1998). arXiv:quant-ph/9706062.
+
+\bibitem{childs2025}
+A.~M.~Childs, \emph{Lecture Notes on Quantum Algorithms}, 17 April 2025,
+Chapters 17--19.
+
+\bibitem{portugal2018}
+R.~Portugal, \emph{Quantum Walks and Search Algorithms}, 2nd ed., Springer,
+2018. doi:10.1007/978-3-319-97813-0.
+
+\bibitem{grover1996}
+L.~K.~Grover, A fast quantum mechanical algorithm for database search,
+\emph{Proc. 28th STOC}, pp.~212--219 (1996). arXiv:quant-ph/9605043.
+
+\bibitem{szegedy2004}
+M.~Szegedy, Quantum speed-up of Markov chain based algorithms,
+\emph{Proc. 45th FOCS}, pp.~32--41 (2004). doi:10.1109/FOCS.2004.53.
+
+\bibitem{childs2003}
+A.~M.~Childs, R.~Cleve, E.~Deotto, E.~Farhi, S.~Gutmann, and
+D.~A.~Spielman, Exponential algorithmic speedup by a quantum walk,
+\emph{Proc. 35th STOC}, pp.~59--68 (2003). arXiv:quant-ph/0209131.
+
+% NEW
+\bibitem{babbush2023}
+R.~Babbush, D.~W.~Berry, R.~Kothari, R.~D.~Somma, and N.~Wiebe,
+Exponential quantum speedup in simulating coupled classical oscillators,
+\emph{Phys. Rev. X} \textbf{13}, 041041 (2023). arXiv:2303.13012.
+
+\end{thebibliography}
+
+% =====================================================================
+% Unchanged from the original.
+\section*{Statement on the use of AI tools}
+
+We used Claude (Anthropic, model Claude Opus 5.5), accessed through the
+claude.ai app, while preparing this interim report. All use is described
+below. Everything written here has been read by us, and we take full
+responsibility for its content.
+
+\paragraph{Use in the project work.}
+\begin{itemize}
+  \item \textbf{Scoping.} Claude summarised the course rubric and suggested a
+    structure for the report. When we asked whether the Szegedy part was
+    essential to our storyline, Claude recommended reducing it to a brief
+    mention, in line with our GSI's feedback to narrow the scope; we agreed.
+  \item \textbf{Simulation code.} Claude wrote the three Python scripts behind
+    our preliminary results: the ring simulation in Figure~\ref{fig:spectral}
+    (\texttt{fig\_spectral.py}), the Grover simulation in
+    Figure~\ref{fig:grover} (\texttt{fig\_grover.py}), and the numerical check
+    of the welded-tree reduction in Section~\ref{sec:welded}
+    (\texttt{check\_welded.py}). The scripts compute all results exactly in
+    the eigenbasis or with dense matrix exponentials.
+  \item \textbf{Understanding the theory.} We asked Claude to explain concepts
+    we were unsure of: why the Laplacian is a natural Hamiltonian, why
+    $(A^m)_{vu}$ counts walks, why the propagator is an exponential and what
+    its expansion in walks describes, and what Szegedy walks are. We used
+    these explanations to check our own understanding, not as sources; all
+    cited results are taken from the references.
+\end{itemize}
+
+\paragraph{Use in writing the report.}
+\begin{itemize}
+  \item \textbf{Drafting.} Claude drafted the \LaTeX{} text of all sections,
+    including the abstract, the planned-structure list, and the derivation of
+    the reduction to a line in Section~\ref{sec:welded}. We directed the
+    structure, level of detail and tone over several rounds; in particular we
+    asked for a more conceptual, easier-to-read text and for the restructuring
+    into planned structure, motivation, and results.
+  \item \textbf{Illustrations.} Claude produced the TikZ drawings (example
+    graph, $K_6$, welded tree, and the reduced line) at our request, and the
+    plots in Figures~\ref{fig:spectral} and~\ref{fig:grover}.
+  \item \textbf{References.} Claude suggested adding Farhi and Gutmann
+    (1998)~\cite{farhi1998} as the original reference for continuous-time
+    quantum walks.
+\end{itemize}
+
+\end{document}

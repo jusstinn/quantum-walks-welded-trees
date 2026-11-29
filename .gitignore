@@ -1,0 +1,17 @@
+# local tools and environments
+tools/
+.venv/
+__pycache__/
+*.pyc
+
+# LaTeX build output
+build/
+*.aux
+*.log
+*.out
+*.synctex.gz
+
+# bundles made for Overleaf
+*.zip
+
+.DS_Store

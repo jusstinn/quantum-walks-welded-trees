@@ -1,0 +1,137 @@
+% =====================================================================
+% Additions for the interim report (main.tex) -- paste-in snippets.
+%
+% NOT a standalone document and NOT compiled (no LaTeX on this machine).
+% Each block says where it goes. Uses only amsmath + graphicx.
+%
+% Before compiling:
+%   1. Upload fig_welded.pdf next to main.tex.
+%   2. Replace the two citation keys below with the keys main.tex uses:
+%        childs2003   -> the key of reference [6] (Childs et al., STOC 2003)
+%        babbush2023  -> new, see block G
+%   3. Numbers quoted here come from fig_welded.py; rerun it to reproduce.
+% =====================================================================
+
+
+% ---------------------------------------------------------------------
+% A. EXPECTED IMPACT
+%    Where: end of Section 2, right after the sentence "Our aim is a clear,
+%           self-contained explanation ... simulations and visualisations."
+%           (same paragraph, no heading).
+% ---------------------------------------------------------------------
+We expect its main value to be a concrete picture of where the speedup comes
+from: on the same graph, the classical walker gets stuck in the middle while
+the quantum walk passes through.
+
+
+% ---------------------------------------------------------------------
+% B. METHODS
+%    Where: start of Section 3, before 3.1.
+% ---------------------------------------------------------------------
+\paragraph{Methods.}
+All simulations are written in Python with NumPy. For each graph we build the
+matrix $L$ (or $A$) and diagonalise it. Diffusion multiplies each mode by
+$e^{-\lambda_k t}$ and the quantum walk by $e^{-i\lambda_k t}$, as in
+Eq.~(1), so both evolutions are exact at any time $t$. For Grover search we
+count oracle queries. For the welded tree we follow the probability of being
+at the exit as a function of time. The full graph has $2^{n+2}-2$ vertices,
+so we simulate it directly only for small $n$ and use the line model of
+Section~3.3 for larger $n$.
+
+
+% ---------------------------------------------------------------------
+% C. ADJACENCY VERSUS LAPLACIAN
+%    Where: Section 3.3, right after the sentence
+%           "... this differs from H = L only at the two roots."
+% ---------------------------------------------------------------------
+The two roots still make a visible difference: for $n=5$ the first peak of
+the exit probability is $0.68$ with $H=A$ and $0.45$ with $H=L$.
+
+
+% ---------------------------------------------------------------------
+% D. WELDED-TREE FIGURE AND RESULTS
+%    Where: end of Section 3.3, after "Already at t = 5 the probability of
+%           being at the exit is 0.68."
+% ---------------------------------------------------------------------
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig_welded.pdf}
+  \caption{Diffusion and the quantum walk on the welded tree, both started
+  at the entrance and computed with the line model. (a) Probability on each
+  level under $e^{-tL}$ for $n=10$. (b) Probability on each level under
+  $e^{-itA}$ for $n=10$. (c) Probability of being at the exit as a function
+  of the depth $n$: first peak for the quantum walk, long-time value for the
+  classical walk.}
+  \label{fig:welded}
+\end{figure}
+
+\paragraph{Classical versus quantum walk.}
+The same argument works for diffusion: started at the entrance, the classical
+walk also stays uniform on each level, so both walks can be followed on the
+line. We simulated them for $n=10$ (Figure~\ref{fig:welded}). The classical
+walker moves quickly into the middle, where most of the vertices are, and
+stays there. Its probability of being at the exit slowly climbs to
+$1/(2^{n+2}-2)$, the value for a walker spread evenly over the whole graph.
+The quantum walker crosses as a sharp front. Part of it is reflected at the
+weld, and the rest arrives at the exit after a time $t\approx 0.72\,n+1.5$,
+which grows only linearly with the depth. The first peak of the exit
+probability is $0.68$, $0.54$, $0.40$ and $0.28$ for $n=5$, $10$, $20$ and
+$40$: it falls slowly, roughly like $1/\sqrt{n}$. At $n=40$ the graph has
+about $4\times10^{12}$ vertices, and the classical walker is at the exit with
+probability $2\times10^{-13}$.
+
+
+% ---------------------------------------------------------------------
+% E. RESPONSE TO THE FEEDBACK
+%    Where: Section 4, after the existing first sentence ("Following the
+%           feedback on our proposal, we have narrowed the scope: ... so that
+%           we can focus on the welded trees.") and before "The remaining
+%           work is:".
+% ---------------------------------------------------------------------
+The feedback also pointed out that simulations of the full graph are limited
+to small sizes. The line model removes this limit for the walks we study, so
+we will use it for the scaling plots and spend the remaining time on the
+theory. We will also read the suggested paper by Babbush
+\emph{et al.}~\cite{babbush2023} on simulating coupled classical oscillators
+and mention it as related work.
+
+
+% ---------------------------------------------------------------------
+% F. UPDATED BULLETS IN SECTION 4 AND STATUS LINE IN SECTION 1
+% ---------------------------------------------------------------------
+% F1. Replace the "Welded-tree simulations" bullet with:
+\item \textbf{Welded trees} (Nov 24--30): understand the crossing time seen
+  in Figure~\ref{fig:welded} and summarise the idea behind the classical
+  lower bound \cite{childs2003}. If time permits, look at the reflection at
+  the weld and at what happens when the level symmetry is slightly broken.
+
+% F2. Replace the "Poster" bullet with (submission is due Dec 7):
+\item \textbf{Poster} (Dec 5--7, poster session Dec 10): based on the figures
+  from the report.
+
+% F3. In Section 1, item 4, replace the status line with:
+\emph{Status: partly done; reduction to a line derived and verified, first
+comparison with the classical walk done (Section~3.3), explanation of the
+crossing time and scaling planned (Section~4).}
+
+
+% ---------------------------------------------------------------------
+% G. NEW REFERENCE
+%    Where: end of the reference list.
+% ---------------------------------------------------------------------
+\bibitem{babbush2023}
+R.~Babbush, D.~W.~Berry, R.~Kothari, R.~D.~Somma, and N.~Wiebe,
+Exponential quantum speedup in simulating coupled classical oscillators,
+\emph{Phys. Rev. X} \textbf{13}, 041041 (2023). arXiv:2303.13012.
+
+
+% ---------------------------------------------------------------------
+% H. PAGE BUDGET (comments only)
+%    The rubric allows 3-5 pages plus a 6th page for the AI statement, and
+%    the body already ends on page 5. These blocks add roughly half a page.
+%    Options to make room, cheapest first:
+%      - Let the AI statement start on page 6 (it now starts on page 5).
+%      - Section 1: keep the five titles and status lines, drop the
+%        one-sentence descriptions (they repeat the abstract).
+%      - Shrink Figure 2 to about 0.8\linewidth.
+% ---------------------------------------------------------------------
