@@ -25,6 +25,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{wrapfig}
+\usepackage{needspace} % keeps a heading and the lines after it on one page
 \usepackage{tikz}
 \usepackage[hidelinks]{hyperref}
 
@@ -61,15 +62,14 @@ walk keeps its memory and can interfere with itself. We ask when this
 difference gives a quantum algorithm an advantage. We first show that Grover
 search is a quantum walk on the complete graph. We then study the welded-tree
 graph of Childs \emph{et al.}, where a quantum walk finds the exit
-exponentially faster than any classical algorithm. We derive the reduction of
-this walk to a particle on a line and use it to explain our simulations. The
-walker crosses a tree of depth $n$ in a time close to $(2n+1)/2\sqrt{2}$, the
-weld in the middle lets $5/6$ of it through, and the probability of finding
-the exit falls only like a power of $n$, while a classical random walk needs
-about $12\cdot 2^{n}$ steps. For a small tree we build the circuit that
-implements the walk with oracle calls and run it in Qiskit. Random vertex energies of strength $W$, which
-break the symmetry of the graph, reduce the success probability by a factor
-$e^{-0.28\,W^2 t}$ for a crossing time $t$.
+exponentially faster than any classical algorithm. We reduce this walk to a
+particle on a line and use the line to explain our simulations: the walker
+crosses a tree of depth $n$ in a time close to $(2n+1)/2\sqrt{2}$, the weld in
+the middle lets $5/6$ of it through, and the probability of finding the exit
+falls only like a power of $n$, while a classical random walk needs about
+$12\cdot 2^{n}$ steps. We also run the walk as a circuit with oracle calls in
+Qiskit, and show that random vertex energies of strength $W$ reduce the
+success probability by a factor $e^{-0.28\,W^2 t}$ for a crossing time $t$.
 \end{abstract}
 
 % =====================================================================
@@ -120,14 +120,10 @@ rederive two known results: Grover's diffusion operator is the quantum walk on
 $K_N$ run for a time $\pi/N$ (Section~\ref{sec:grover}), and the quantum walk
 on the welded tree is a particle on a line of $2n+2$ sites
 (Section~\ref{sec:reduction}). We then use the line for our own analysis
-(Sections~\ref{sec:crossing} to~\ref{sec:disorder}). The walker arrives after
-a time $(2n+1)/2\sqrt{2}$ plus a small delay, and the weld lets $5/6$ of it
-through at the first attempt. Measuring at the first peak finds the exit with
-a probability that falls only like a power of $n$, while the classical random
-walk needs about $12\cdot2^{n}$ steps. For a tree of depth $2$ we build the
-circuit of~\cite{childs2003} that implements the walk with oracle calls and
-run it in Qiskit. Finally, random vertex energies of strength $W$ reduce the
-exit probability by a factor $e^{-0.28\,W^2\tpeak}$.
+(Sections~\ref{sec:crossing} to~\ref{sec:disorder}): how fast the walker
+crosses, how much of it passes the weld, how the success probability falls
+with $n$, how the walk runs as a circuit in Qiskit, and what happens when the
+symmetry is broken.
 The welded tree is worth this effort because the exponential speedup can be
 traced to a single mechanism: symmetry confines the quantum walk to a small
 subspace in which it moves freely, while the classical walk spreads over
@@ -200,6 +196,7 @@ tree up to $n=12$ and use the line model of Section~\ref{sec:reduction} up to
 $n=400$.
 
 % =====================================================================
+\needspace{9\baselineskip}
 \section{Warm-up: Grover search on the complete graph}
 \label{sec:grover}
 
@@ -247,9 +244,6 @@ grow like $\frac{\pi}{8}\sqrt{N}$, compared to $N/2$ classically.
   \label{fig:grover}
 \end{figure}
 
-The search works because all unmarked vertices are equivalent: the dynamics is
-a rotation in the plane spanned by $\ket{s}$ and $\ket{w}$. The welded tree
-uses the same idea with a larger subspace and a much larger gain.
 
 % =====================================================================
 \section{Main application: welded trees}
@@ -292,6 +286,7 @@ the entrance, and the task is to find the name of the exit with as few oracle
 queries as possible. The exit is easy to recognise: apart from the entrance it
 is the only vertex with two neighbours.
 
+\needspace{9\baselineskip}
 The number of vertices doubles at each level towards the middle, so a
 classical random walker is pushed into the centre and gets lost. The two main
 results of~\cite{childs2003} are:
@@ -333,6 +328,7 @@ level $j$. Take a level $j<n$ in the left tree:
     $j$, so it appears twice, giving
     $\frac{2}{\sqrt{N_j}}\sqrt{N_{j-1}}\,\col{j-1}=\sqrt{2}\,\col{j-1}$.
 \end{itemize}
+\needspace{7\baselineskip}
 In the middle, every leaf has exactly two neighbours among the leaves of the
 other tree, and both trees have the same number of leaves, which gives a
 coupling of $2$. The right tree is the mirror image. Altogether,
@@ -382,15 +378,6 @@ The quantum walker crosses as a sharp front. Part of it is reflected at the
 weld, and the rest arrives at the exit. At $n=40$ the graph has about $4\times10^{12}$ vertices, and the
 classical walker is at the exit with probability $2\times10^{-13}$.
 
-The line also shows where the difference comes from (Figure~\ref{fig:line}a).
-For the classical walk the line is a valley. In the left tree a walker has two
-neighbours ahead and one behind, so it steps forward with probability $2/3$,
-and in the right tree it is the other way round. It runs downhill into the
-middle and would have to climb $n$ levels to get out. For the quantum walk the
-line is flat: the coupling in Eq.~\eqref{eq:line} is $\sqrt{2}$ in both
-directions, because the column states are normalised with $\sqrt{N_j}$ and not
-with $N_j$.
-
 \begin{figure}[t]
   \centering
   \begin{minipage}[c]{0.64\textwidth}
@@ -434,11 +421,26 @@ with $N_j$.
     \includegraphics[width=\textwidth]{figures/fig_weld.pdf}
   \end{minipage}
   \caption{(a) The line as seen by the two walks. The classical walker is
-  pushed into the middle from both sides; the quantum walk has the same
-  coupling in both directions. (b) Transmission through the weld:
-  Eq.~\eqref{eq:transmission} (line) and simulated wave packets (circles).}
+  pushed into the middle from both sides, as in a valley; the quantum walk
+  moves equally easily in both directions. (b) Fraction of a wave that passes
+  the weld, for each wavenumber $k$: Eq.~\eqref{eq:transmission} (line) and
+  simulated wave packets (circles). The shading shows which waves the walker
+  is made of.}
   \label{fig:line}
 \end{figure}
+
+% Keep this paragraph on one page.
+\begin{samepage}
+The line also shows where the difference comes from (Figure~\ref{fig:line}a).
+For the classical walk the line is a valley. In the left tree a walker has two
+neighbours ahead and one behind, so it steps forward with probability $2/3$,
+and in the right tree it is the other way round. It runs downhill into the
+middle and would have to climb $n$ levels to get out. For the quantum walk the
+line is flat: the coupling in Eq.~\eqref{eq:line} is $\sqrt{2}$ in both
+directions, because the column states are normalised with $\sqrt{N_j}$ and not
+with $N_j$.
+
+\end{samepage}
 
 \subsection{Why the crossing takes a time linear in \texorpdfstring{$n$}{n}}
 \label{sec:crossing}
@@ -497,13 +499,10 @@ transmission probability
 \end{equation}
 The fastest waves pass with $T(\pi/2)=8/9$, while slow waves ($k$ near $0$ or
 $\pi$) are reflected. Averaged over the weight $\frac{2}{\pi}\sin^2 k$ of the
-entrance, the transmitted fraction is exactly $5/6$. We tested
-Eq.~\eqref{eq:transmission} by sending Gaussian wave packets through the weld
-on a long line: the transmitted probability agrees with $T(k)$ to within
-$3\times10^{-4}$ (Figure~\ref{fig:line}b). For a walk started at the entrance,
-the probability to the right of the weld rises to $0.826$ at $t=n$, just below
-$5/6$ because the slowest waves have not yet arrived. The weld therefore costs
-only a constant factor, independent of $n$.
+entrance, the transmitted fraction is exactly $5/6$. Gaussian wave packets
+sent through the weld on a long line agree with $T(k)$ to within
+$3\times10^{-4}$ (Figure~\ref{fig:line}b). The weld therefore costs only a
+constant factor, independent of $n$.
 
 \subsection{From the walk to an algorithm}
 \label{sec:algorithm}
@@ -516,7 +515,7 @@ not be exponentially small. We compare two ways of choosing $t$
 
 \paragraph{Random time.}
 Childs \emph{et al.} choose $t$ uniformly at random in $[0,T]$, because the
-result can then be proven. On the line the argument is short. Let $\ket{E}$ be
+result can then be proven. Let $\ket{E}$ be
 the eigenstates of the line matrix; their eigenvalues are all different. For
 large $T$ the oscillating terms average out, and the probability of finding
 the exit becomes
@@ -536,19 +535,15 @@ is smallest when the numbers are all equal (the Cauchy--Schwarz inequality), so
   \label{eq:bound}
 \end{equation}
 In our simulations $\bar P$ approaches $1.5$ times this bound for large $n$.
-The proof in~\cite{childs2003} needs $T$ of order $n^4$; in practice
-averaging over $[0,20\,\tpeak]$ is enough.
 
 \paragraph{First peak.}
-The arrival time depends only on $n$ and can be computed beforehand from the
-line model, so one can also measure at $t=\tpeak$. This is much better: the
+The arrival time depends only on $n$, so one can also measure at $t=\tpeak$. This is much better: the
 success probability is $0.54$ at $n=10$ and $0.28$ at $n=40$, against $0.066$
 and $0.018$ for a random time. For large $n$ it falls like a power of $n$: a
 fit over $150\le n\le400$ gives $n^{-0.63}$. The loss with $n$
-comes from the smearing of the front and not from the weld. The expected total
-evolution time until the exit is found, $\tpeak/\Ppeak$, is $16$ for $n=10$
-and $107$ for $n=40$ (Figure~\ref{fig:scaling}c).
+comes from the smearing of the front and not from the weld.
 
+\needspace{12\baselineskip}
 \paragraph{The walk as a circuit.}
 Our simulations measure evolution time and not oracle queries. To connect the
 two we built the circuit of~\cite{childs2003} for a small tree in Qiskit
@@ -612,13 +607,13 @@ $j$ to level $j+1$ then obeys $h_j=1/p_j+h_{j-1}(1-p_j)/p_j$. In the left tree
 $h_j$ stays below $3$, but in the right tree it doubles at every level.
 Summing over the levels gives about $12\cdot2^{n}$ steps to reach the exit:
 $1.2\times10^{4}$ for $n=10$ and $1.3\times10^{13}$ for $n=40$
-(Figure~\ref{fig:scaling}c). A direct simulation of the random walk for
+(Figure~\ref{fig:scaling}c). The quantum walk needs a total evolution time
+$\tpeak/\Ppeak$ of $16$ and $107$. A direct simulation of the random walk for
 $n=6$ agrees with the formula ($750\pm11$ against $751$ steps).
 
 \paragraph{Any classical algorithm.}
-A random walk is a poor algorithm, and a better one could remember where it
-has been. The lower bound of~\cite{childs2003} shows that this does not help.
-The idea has three steps. First, names are random strings of $2n$ bits and
+A better algorithm could remember where it has been. The lower bound
+of~\cite{childs2003} shows in three steps that this does not help. First, names are random strings of $2n$ bits and
 only a fraction of about $2^{-n}$ of all strings are names, so guessing a name
 is hopeless. The algorithm can only ask about vertices it has already seen,
 and what it has explored is a connected piece of the graph around the
@@ -635,8 +630,7 @@ The random cycle is essential for this. If the leaves of the two trees are
 glued together directly, the vertices in the middle have degree $2$ and can be
 recognised, and a classical algorithm then finds the exit in $O(n^2)$
 steps~\cite{childs2003}. With the random cycle every vertex except the two
-roots has degree $3$, and the middle is hidden. For the quantum walk the
-cycle makes no difference (Section~\ref{sec:reduction}).
+roots has degree $3$, which hides the middle.
 
 \subsection{Breaking the symmetry}
 \label{sec:disorder}
@@ -681,7 +675,7 @@ add up, and the rest cancels (sketch on the right). The weight that remains in
 the column states decays steadily
 (Figure~\ref{fig:disorder}c), and at the arrival time it matches the loss at
 the exit: for $n=10$ and $W=0.6$ the remaining weight is $0.45$ and the exit
-probability is $0.41$ of its value without disorder. As a control we gave all
+probability $0.41$ of its clean value. As a control we gave all
 vertices of a level the same random energy. The walk then stays exactly in the
 column states, and the exit probability only drops to $0.66$. Since $\tpeak$
 grows linearly with $n$, $W$ has to shrink like $1/\sqrt{n}$ to keep the same
@@ -698,19 +692,18 @@ success probability.
 \end{figure}
 
 % =====================================================================
+\needspace{10\baselineskip}
 \section{Discussion and outlook}
 \label{sec:discussion}
 
 \paragraph{What makes the speedup possible.}
-Both examples work in the same way. The graph has a symmetry that makes many
-vertices equivalent, and a quantum walk started in a symmetric state stays in
-a small subspace: two dimensions on $K_N$, and $2n+2$ on the welded tree.
-Inside this subspace it moves coherently, as a rotation in the first case and
-as a wave on a line in the second. Diffusion has the same symmetry but gains
+In both examples the graph has a symmetry that makes many vertices equivalent, and a quantum walk started in a symmetric state stays in
+a small subspace, of dimension $2$ on $K_N$ and $2n+2$ on the welded tree.
+Inside it the walk moves coherently, as a rotation in the first case and as a
+wave on a line in the second. Diffusion has the same symmetry but gains
 nothing from it, because probabilities see a valley where amplitudes see a
-flat line. How large the speedup is depends on how
-much the symmetry compresses the problem: from $N$ to $\sqrt{N}$ steps for
-search, and from $2^{n}$ to a polynomial in $n$ for the welded tree.
+flat line. The speedup is as large as the compression: from $N$ to $\sqrt{N}$
+steps for search, and from $2^{n}$ to a polynomial in $n$ for the welded tree.
 
 \paragraph{What our simulations show and do not show.}
 The simulations show the mechanism: the reduction to a line is exact, the
@@ -719,9 +712,8 @@ power of $n$. They do not prove the separation between quantum and classical
 algorithms. First, we mostly measure evolution time, while the theorem counts oracle
 queries; we built the circuit that links the two only for $n=2$ and did not
 study how its cost grows with $n$. Second, our classical data
-are for the random walk only. That no other classical algorithm does better is
-the content of the lower bound, which we summarised but cannot test
-numerically. Third, the line model is a tool for the analysis: the algorithm itself does
+are for the random walk only; that no other algorithm does better is the
+content of the lower bound, which we cannot test numerically. Third, the line model is a tool for the analysis: the algorithm itself does
 not know which level a vertex is on.
 
 
@@ -731,26 +723,19 @@ quantum from classical computation, and it has no known practical use. The
 speedup also needs the symmetry to be exact: in Section~\ref{sec:disorder} the
 tolerable disorder shrinks like $1/\sqrt{n}$. This matters for any physical
 realisation of such a walk~\cite{keating2007}, though not for the oracle
-problem itself. Finally, the walk finds the exit but not the way to it. Whether a
-quantum algorithm can efficiently find a path from the entrance to the exit is
-still an open question~\cite{childs2023}.
+problem itself. Finally, the walk finds the exit but not a path to it;
+whether one can be found efficiently is still open~\cite{childs2023}.
 
 \paragraph{Related work and outlook.}
 Babbush \emph{et al.}~\cite{babbush2023} show that a quantum computer can
 simulate $2^{n}$ masses coupled by springs in a time polynomial in $n$, while
-classical algorithms need exponentially many queries. Their lower
-bound builds on the welded tree: the graph becomes a network of masses and
-springs, the entrance is given a push, and one asks whether the exit starts
-to move.
+classical algorithms need exponentially many queries. Their lower bound builds
+on the welded tree, turned into a network of masses and springs: the entrance
+is pushed, and one asks whether the exit starts to move.
 % TODO (group): confirm the sentence above against Section VI.A of the paper
 % before submitting; it was not checked word for word.
-For equal masses and springs the equation of motion is $\ddot x=-Lx$. After
-diffusion, $\dot p=-Lp$, and the quantum walk, $i\dot\psi=L\psi$, this is a
-third evolution generated by the same Laplacian.
-
-Natural next steps are to run the circuit for larger trees and count queries
-as a function of $n$, and to test Eq.~\eqref{eq:disorder} for other
-imperfections, such as missing edges.
+Natural next steps are to count queries for larger trees and to test other
+imperfections.
 
 % =====================================================================
 \section*{Contribution statement}
@@ -765,6 +750,60 @@ imperfections, such as missing edges.
 We thank the C191A course staff for their feedback on our proposal, which led
 us to concentrate on the welded tree and pointed us to
 Ref.~\cite{babbush2023}.
+
+% =====================================================================
+\begin{thebibliography}{99}
+
+\bibitem{farhi1998}
+E.~Farhi and S.~Gutmann, Quantum computation and decision trees,
+\emph{Phys. Rev. A} \textbf{58}, 915--928 (1998). arXiv:quant-ph/9706062.
+
+\bibitem{childs2025}
+A.~M.~Childs, \emph{Lecture Notes on Quantum Algorithms}, 17 April 2025,
+Chapters 17--19.
+
+\bibitem{portugal2018}
+R.~Portugal, \emph{Quantum Walks and Search Algorithms}, 2nd ed., Springer,
+2018. doi:10.1007/978-3-319-97813-0.
+
+\bibitem{grover1996}
+L.~K.~Grover, A fast quantum mechanical algorithm for database search,
+\emph{Proc. 28th STOC}, pp.~212--219 (1996). arXiv:quant-ph/9605043.
+
+\bibitem{szegedy2004}
+M.~Szegedy, Quantum speed-up of Markov chain based algorithms,
+\emph{Proc. 45th FOCS}, pp.~32--41 (2004). doi:10.1109/FOCS.2004.53.
+
+\bibitem{childs2003}
+A.~M.~Childs, R.~Cleve, E.~Deotto, E.~Farhi, S.~Gutmann, and
+D.~A.~Spielman, Exponential algorithmic speedup by a quantum walk,
+\emph{Proc. 35th STOC}, pp.~59--68 (2003). arXiv:quant-ph/0209131.
+
+\bibitem{babbush2023}
+R.~Babbush, D.~W.~Berry, R.~Kothari, R.~D.~Somma, and N.~Wiebe,
+Exponential quantum speedup in simulating coupled classical oscillators,
+\emph{Phys. Rev. X} \textbf{13}, 041041 (2023). arXiv:2303.13012.
+
+\bibitem{childs2002}
+A.~M.~Childs, E.~Farhi, and S.~Gutmann, An example of the difference between
+quantum and classical random walks, \emph{Quantum Inf. Process.} \textbf{1},
+35 (2002). arXiv:quant-ph/0103020.
+
+\bibitem{childsgoldstone2004}
+A.~M.~Childs and J.~Goldstone, Spatial search by quantum walk,
+\emph{Phys. Rev. A} \textbf{70}, 022314 (2004). arXiv:quant-ph/0306054.
+
+\bibitem{keating2007}
+J.~P.~Keating, N.~Linden, J.~C.~F.~Matthews, and A.~Winter, Localization and
+its consequences for quantum walk algorithms and quantum communication,
+\emph{Phys. Rev. A} \textbf{76}, 012315 (2007). arXiv:quant-ph/0606205.
+
+\bibitem{childs2023}
+A.~M.~Childs, M.~Coudron, and A.~S.~Gilani, Quantum algorithms and the power
+of forgetting, \emph{Proc. 14th ITCS}, LIPIcs \textbf{251}, 37:1--37:22
+(2023). arXiv:2211.12447.
+
+\end{thebibliography}
 
 % =====================================================================
 \section*{Statement on the use of AI tools}
@@ -827,59 +866,5 @@ for its content.
   \item \textbf{References.} Claude suggested adding
     Refs.~\cite{farhi1998,childs2002,childsgoldstone2004,keating2007,childs2023}.
 \end{itemize}
-
-% =====================================================================
-\begin{thebibliography}{99}
-
-\bibitem{farhi1998}
-E.~Farhi and S.~Gutmann, Quantum computation and decision trees,
-\emph{Phys. Rev. A} \textbf{58}, 915--928 (1998). arXiv:quant-ph/9706062.
-
-\bibitem{childs2025}
-A.~M.~Childs, \emph{Lecture Notes on Quantum Algorithms}, 17 April 2025,
-Chapters 17--19.
-
-\bibitem{portugal2018}
-R.~Portugal, \emph{Quantum Walks and Search Algorithms}, 2nd ed., Springer,
-2018. doi:10.1007/978-3-319-97813-0.
-
-\bibitem{grover1996}
-L.~K.~Grover, A fast quantum mechanical algorithm for database search,
-\emph{Proc. 28th STOC}, pp.~212--219 (1996). arXiv:quant-ph/9605043.
-
-\bibitem{szegedy2004}
-M.~Szegedy, Quantum speed-up of Markov chain based algorithms,
-\emph{Proc. 45th FOCS}, pp.~32--41 (2004). doi:10.1109/FOCS.2004.53.
-
-\bibitem{childs2003}
-A.~M.~Childs, R.~Cleve, E.~Deotto, E.~Farhi, S.~Gutmann, and
-D.~A.~Spielman, Exponential algorithmic speedup by a quantum walk,
-\emph{Proc. 35th STOC}, pp.~59--68 (2003). arXiv:quant-ph/0209131.
-
-\bibitem{babbush2023}
-R.~Babbush, D.~W.~Berry, R.~Kothari, R.~D.~Somma, and N.~Wiebe,
-Exponential quantum speedup in simulating coupled classical oscillators,
-\emph{Phys. Rev. X} \textbf{13}, 041041 (2023). arXiv:2303.13012.
-
-\bibitem{childs2002}
-A.~M.~Childs, E.~Farhi, and S.~Gutmann, An example of the difference between
-quantum and classical random walks, \emph{Quantum Inf. Process.} \textbf{1},
-35 (2002). arXiv:quant-ph/0103020.
-
-\bibitem{childsgoldstone2004}
-A.~M.~Childs and J.~Goldstone, Spatial search by quantum walk,
-\emph{Phys. Rev. A} \textbf{70}, 022314 (2004). arXiv:quant-ph/0306054.
-
-\bibitem{keating2007}
-J.~P.~Keating, N.~Linden, J.~C.~F.~Matthews, and A.~Winter, Localization and
-its consequences for quantum walk algorithms and quantum communication,
-\emph{Phys. Rev. A} \textbf{76}, 012315 (2007). arXiv:quant-ph/0606205.
-
-\bibitem{childs2023}
-A.~M.~Childs, M.~Coudron, and A.~S.~Gilani, Quantum algorithms and the power
-of forgetting, \emph{Proc. 14th ITCS}, LIPIcs \textbf{251}, 37:1--37:22
-(2023). arXiv:2211.12447.
-
-\end{thebibliography}
 
 \end{document}
