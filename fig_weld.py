@@ -88,12 +88,13 @@ def main():
               f"t=n: {p[200]:.4f}, t=2.5n: {p[-1]:.4f}")
 
     style()
-    fig, ax = plt.subplots(figsize=(2.4, 1.75), layout="constrained")
+    fig, ax = plt.subplots(figsize=(1.8, 1.6), layout="constrained")
     ax.fill_between(kk, weight / weight.max(), color=BLUE, alpha=0.15, lw=0)
     ax.plot(kk, transmission(kk), color=ORANGE, lw=2)
     ax.plot(ks, T_num, "o", color=ORANGE, ms=3.5, mfc="white", mew=1)
     ax.text(np.pi / 2, 0.42, "weight of the\nentrance state", color=INK2, fontsize=7,
             ha="center", va="center")
+    ax.set_title("(c) Passing the weld", fontsize=9)
     ax.set_xlabel("wavenumber $k$")
     ax.set_ylabel("transmission $T(k)$")
     ax.set_xticks([0, np.pi / 2, np.pi])

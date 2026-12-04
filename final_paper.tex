@@ -39,6 +39,12 @@
 % short and pushed the discussion past page 10.
 \makeatletter\@secpenalty=0\makeatother
 
+% Bold "Figure N" at the start of each caption, so that a figure cited in the
+% text is easy to find on the page.
+\makeatletter
+\renewcommand{\fnum@figure}{\textbf{\figurename~\thefigure}}
+\makeatother
+
 % Node styles for the drawings (sizes and colours as in the interim report).
 \tikzset{
   vtx/.style={circle,draw=black!70,fill=blue!12,inner sep=0pt},
@@ -368,23 +374,29 @@ $t=5$ the probability of being at the exit is $0.68$.
 \subsection{Classical versus quantum walk}
 \label{sec:versus}
 
-The same argument works for diffusion: started at the entrance, the classical
-walk also stays uniform on each level, so both walks can be followed on the
-line. We simulated them for $n=10$ (Figure~\ref{fig:welded}). The classical
-walker moves quickly into the middle, where most of the vertices are, and
-stays there. Its probability of being at the exit slowly climbs to
-$1/(2^{n+2}-2)$, the value for a walker spread evenly over the whole graph.
-The quantum walker crosses as a sharp front. Part of it is reflected at the
-weld, and the rest arrives at the exit. At $n=40$ the graph has about $4\times10^{12}$ vertices, and the
-classical walker is at the exit with probability $2\times10^{-13}$.
+The counting argument of Section~\ref{sec:reduction} also holds for diffusion:
+a classical walker started at the entrance is equally likely to be at any
+vertex of a level. For both walks it is therefore enough to keep track of the
+level, which is the line of Figure~\ref{fig:line}a. We simulated them for
+$n=10$ (Figure~\ref{fig:welded}). The classical walker moves quickly into the
+middle, where most of the vertices are, and stays there. After a long time it
+is equally likely to be at any of the $2^{n+2}-2$ vertices, so its probability
+of being at the exit levels off at $1/(2^{n+2}-2)$, which is $2\times10^{-4}$
+for $n=10$. The quantum walker moves across the levels at a steady speed as a
+narrow pulse. Part of it is reflected at the weld, and the rest arrives at the
+exit, where it is found with probability $0.54$ at $t=8.7$. At $n=40$ the
+graph has about $4\times10^{12}$ vertices: the classical walker is at the exit
+with probability $2\times10^{-13}$, the quantum walker with probability
+$0.28$.
 
 \begin{figure}[t]
   \centering
-  \begin{minipage}[c]{0.64\textwidth}
+  \begin{minipage}[c]{0.415\textwidth}
     \centering
-    \begin{tikzpicture}[x=0.92cm,y=1cm,>=stealth,every label/.style={font=\scriptsize}]
+    \begin{tikzpicture}[x=0.76cm,y=1cm,>=stealth,every label/.style={font=\scriptsize}]
+      \node[font=\footnotesize] at (3.6,3.2) {(a) The line for each walk};
       % classical walk: a valley
-      \node[font=\small,anchor=east] at (-0.5,1.75) {classical};
+      \node[font=\footnotesize,rotate=90] at (-0.75,1.75) {classical};
       \node[root,minimum size=4mm] (c0) at (0,2.2)   {};
       \node[vtx,minimum size=4mm]  (c1) at (1,1.9)   {};
       \node[rotate=-18]            (d1) at (2,1.6)   {$\cdots$};
@@ -400,7 +412,7 @@ classical walker is at the exit with probability $2\times10^{-13}$.
       \draw[->,very thick,blue!60!black] (6.4,2.55)--
         node[above,sloped,font=\scriptsize,text=black]{back $2/3$}(4.6,2.01);
       % quantum walk: a flat line
-      \node[font=\small,anchor=east] at (-0.5,0) {quantum};
+      \node[font=\footnotesize,rotate=90] at (-0.75,0) {quantum};
       \node[root,minimum size=4mm,label=below:$0$]      (q0) at (0,0)   {};
       \node[vtx,minimum size=4mm,label=below:$1$]       (q1) at (1,0)   {};
       \node                                             (e1) at (2,0)   {$\cdots$};
@@ -416,16 +428,46 @@ classical walker is at the exit with probability $2\times10^{-13}$.
                    (q2)--node[above,font=\scriptsize,text=black]{$2$}(q3);
     \end{tikzpicture}
   \end{minipage}\hfill
-  \begin{minipage}[c]{0.33\textwidth}
+  \begin{minipage}[c]{0.305\textwidth}
+    \centering
+    % One step from the two children of a vertex (grey): chances (top) and
+    % amplitudes (bottom). Back arrows blue, forward arrows orange.
+    \begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize,>=stealth,
+        bk/.style={->,thick,blue!60!black},fw/.style={->,thick,orange!80!black}]
+      \path (0,0.02) (4.8,3.93); % same height as the other two panels
+      \node[font=\footnotesize] at (2.4,3.72) {(b) One step from a level};
+      \foreach \y in {2.55,0.85} {
+        \node[vtx,minimum size=2.6mm] (p)  at (0.25,\y)      {};
+        \node[vtx,fill=black!30,minimum size=2.6mm] (k1) at (0.90,\y+0.38) {};
+        \node[vtx,fill=black!30,minimum size=2.6mm] (k2) at (0.90,\y-0.38) {};
+        \foreach \i/\d in {1/0.57,2/0.19,3/-0.19,4/-0.57}
+          \node[vtx,minimum size=2.6mm] (g\i) at (1.55,\y+\d) {};
+        \draw[bk] (k1)--(p);  \draw[bk] (k2)--(p);
+        \draw[fw] (k1)--(g1); \draw[fw] (k1)--(g2);
+        \draw[fw] (k2)--(g3); \draw[fw] (k2)--(g4);
+      }
+      \node[anchor=west] at (1.85,3.02) {classical: $\frac{1}{2}$ on each};
+      \node[anchor=west,text=blue!60!black]   at (1.85,2.55)
+        {$\leftarrow\ \frac{1}{6}+\frac{1}{6}=\frac{1}{3}$};
+      \node[anchor=west,text=orange!80!black] at (1.85,2.08)
+        {$\rightarrow\ 4\cdot\frac{1}{6}=\frac{2}{3}$};
+      \node[anchor=west] at (1.85,1.32) {quantum: $\frac{1}{\sqrt{2}}$ on each};
+      \node[anchor=west,text=blue!60!black]   at (1.85,0.85)
+        {$\leftarrow\ \bigl(\frac{1}{\sqrt{2}}+\frac{1}{\sqrt{2}}\bigr)^2=2$};
+      \node[anchor=west,text=orange!80!black] at (1.85,0.38)
+        {$\rightarrow\ 4\cdot\bigl(\frac{1}{\sqrt{2}}\bigr)^2=2$};
+    \end{tikzpicture}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.27\textwidth}
     \centering
     \includegraphics[width=\textwidth]{figures/fig_weld.pdf}
   \end{minipage}
-  \caption{(a) The line as seen by the two walks. The classical walker is
-  pushed into the middle from both sides, as in a valley; the quantum walk
-  moves equally easily in both directions. (b) Fraction of a wave that passes
-  the weld, for each wavenumber $k$: Eq.~\eqref{eq:transmission} (line) and
-  simulated wave packets (circles). The shading shows which waves the walker
-  is made of.}
+  \caption{(a) The line as seen by the two walks: a valley for the classical
+  walker, flat for the quantum walk. (b) One step from the two
+  grey vertices: chances favour forward, squared amplitudes are even. (c) Fraction of a wave
+  that passes the weld, for each wavenumber $k$: Eq.~\eqref{eq:transmission}
+  (line) and simulated wave packets (circles). The shading shows which waves
+  the walker is made of.}
   \label{fig:line}
 \end{figure}
 
@@ -433,76 +475,79 @@ classical walker is at the exit with probability $2\times10^{-13}$.
 \begin{samepage}
 The line also shows where the difference comes from (Figure~\ref{fig:line}a).
 For the classical walk the line is a valley. In the left tree a walker has two
-neighbours ahead and one behind, so it steps forward with probability $2/3$,
-and in the right tree it is the other way round. It runs downhill into the
-middle and would have to climb $n$ levels to get out. For the quantum walk the
-line is flat: the coupling in Eq.~\eqref{eq:line} is $\sqrt{2}$ in both
-directions, because the column states are normalised with $\sqrt{N_j}$ and not
-with $N_j$.
+neighbours ahead and one behind, so it steps forward with probability $2/3$.
+The right tree is the mirror image: two neighbours behind and one ahead, so it
+steps back with probability $2/3$. It runs downhill into the middle and would
+have to climb $n$ levels to get out. For the quantum walk the line is flat:
+the coupling in Eq.~\eqref{eq:line} is $\sqrt{2}$ in both directions. Going
+back there are half as many vertices, but each receives the amplitude of its
+two children, and amplitudes add before they are squared
+(Figure~\ref{fig:line}b).
 
 \end{samepage}
 
 \subsection{Why the crossing takes a time linear in \texorpdfstring{$n$}{n}}
 \label{sec:crossing}
 
-Away from the ends and the weld, the amplitudes $c_j$ on the column states
-obey $\sqrt{2}\,(c_{j-1}+c_{j+1})=E\,c_j$. This is solved by plane waves,
+In the simulation the walker crosses as a front of steady speed
+(Figure~\ref{fig:welded}b), so the crossing time is proportional to the
+distance. The speed follows from Eq.~\eqref{eq:line}. Away from the ends and
+the weld, the amplitude $c_j$ on level $j$ changes at the rate
+$-i\sqrt{2}\,(c_{j-1}+c_{j+1})$: every step between two levels turns the
+amplitude by a quarter turn, the factor $-i$. Reaching level $j$ takes $j$
+steps, so we write $c_j=(-i)^j a_j$: $a_j$ is the amplitude without its $j$
+quarter turns. The $a_j$ are real and obey
 \begin{equation}
-  c_j=e^{ikj},\qquad E(k)=2\sqrt{2}\cos k .
+  \frac{da_j}{dt}=\sqrt{2}\,\bigl(a_{j-1}-a_{j+1}\bigr) .
   \label{eq:waves}
 \end{equation}
-A wave packet built from wavenumbers near $k$ moves with the group velocity
-$v(k)=dE/dk=-2\sqrt{2}\sin k$. No wave is faster than $v_{\max}=2\sqrt{2}$,
-which is reached at $k=\pm\pi/2$. The entrance sits at the end of the line.
-The waves have to vanish just beyond the end, like a string that is fixed at
-one end, so the wave with wavenumber $k$ has an amplitude proportional to
-$\sin k$ at the entrance. The walker therefore starts with weight
-$\frac{2}{\pi}\sin^2 k$ on wavenumber $k$, most of it on the fast waves.
-
-The exit is $2n+1$ steps away, so the front cannot arrive before
+Each level gains from the level behind it and loses to the level ahead. For a
+bump that changes slowly from level to level,
+$a_{j-1}-a_{j+1}\approx-2\,\partial a/\partial j$, so
+$\partial a/\partial t=-2\sqrt{2}\,\partial a/\partial j$: the bump keeps its
+shape and moves towards the exit at $2\sqrt{2}\approx2.8$ levels per unit
+time. The exit is $2n+1$ steps away, so the front arrives at about
 \begin{equation}
   t_0=\frac{2n+1}{2\sqrt{2}}\approx 0.71\,n .
   \label{eq:t0}
 \end{equation}
 Figure~\ref{fig:scaling}(a) compares $t_0$ with the time $\tpeak$ of the first
 peak of the exit probability for $n$ up to $400$. The peak comes slightly
-later than $t_0$: by $1.2$ at $n=10$, $1.7$ at $n=40$ and $3.2$ at $n=400$.
-This delay is fitted well by $0.30\,(2n+2)^{1/3}+0.40$, so it grows much more
-slowly than $t_0$. It appears because the front is not perfectly sharp: waves
-slightly slower than the fastest ones arrive a little later and smear it out.
-The crossing time is therefore linear in $n$.
+later: by $1.2$ at $n=10$, $1.7$ at $n=40$ and $3.2$ at $n=400$. The bump is
+not perfectly smooth, and the next term of the expansion,
+$-\frac{1}{3}\,\partial^3 a/\partial j^3$, smears out the front. This delay is
+fitted well by $0.30\,(2n+2)^{1/3}+0.40$ and grows much more slowly than
+$t_0$, so the crossing time is linear in $n$.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\textwidth]{figures/fig_scaling.pdf}
-  \caption{Scaling with the depth $n$, computed with the line model.
+  \includegraphics[width=0.93\textwidth]{figures/fig_scaling.pdf}
+  \caption{Scaling with the depth $n$ (line model).
   (a) Time of the first peak of the exit probability: simulation (dots),
-  $t_0$ (dashed), and $t_0$ plus the fitted delay (line). (b) Probability of finding the exit when
-  measuring at the first peak and at a random time, with the bound
+  $t_0$ (dashed), $t_0$ plus the fitted delay (line). (b) Probability of
+  finding the exit at the first peak and at a random time, with the bound
   $1/(2n+2)$. (c) Mean number of steps of the classical random walk to reach
-  the exit, and expected total evolution time $\tpeak/\Ppeak$ of the quantum
-  walk.}
+  the exit, and total evolution time $\tpeak/\Ppeak$ of the quantum walk.}
   \label{fig:scaling}
 \end{figure}
 
+\needspace{6\baselineskip}
 \paragraph{Reflection at the weld.}
-The weld is a single stronger link in the line, with coupling $2$ instead of
-$\sqrt{2}$. A wave arriving at it is partly reflected. To find out how much,
-we write $c_j=e^{ikj}+r\,e^{-ikj}$ on the incoming side of the weld and
-$c_j=\tau\,e^{ikj}$ on the other side, and insert this into the two equations
-that contain the weld, $E\,c_n=\sqrt{2}\,c_{n-1}+2\,c_{n+1}$ and
-$E\,c_{n+1}=2\,c_n+\sqrt{2}\,c_{n+2}$. Solving for $r$ and $\tau$ gives the
-transmission probability
+The weld is a single stronger link, with coupling $2$ instead of $\sqrt{2}$,
+and the walker is partly reflected there. We write the walker as a sum of
+waves $c_j=e^{ikj}$, whose phase advances by $k$ per level; the bump above
+consists of waves near a quarter turn, $|k|=\pi/2$. Matching an incoming, a
+reflected and a transmitted wave at the weld gives the fraction that passes,
 \begin{equation}
-  T(k)=|\tau|^2=\frac{8\sin^2 k}{1+8\sin^2 k}.
+  T(k)=\frac{8\sin^2 k}{1+8\sin^2 k}.
   \label{eq:transmission}
 \end{equation}
-The fastest waves pass with $T(\pi/2)=8/9$, while slow waves ($k$ near $0$ or
-$\pi$) are reflected. Averaged over the weight $\frac{2}{\pi}\sin^2 k$ of the
-entrance, the transmitted fraction is exactly $5/6$. Gaussian wave packets
-sent through the weld on a long line agree with $T(k)$ to within
-$3\times10^{-4}$ (Figure~\ref{fig:line}b). The weld therefore costs only a
-constant factor, independent of $n$.
+Waves at a quarter turn pass with $T(\pi/2)=8/9$, while waves with $k$ near
+$0$ or $\pi$ are reflected. Starting at the entrance gives wavenumber $k$ the
+weight $\frac{2}{\pi}\sin^2 k$, and averaged over this weight the transmitted
+fraction is exactly $5/6$. Wave packets sent through the weld agree with
+$T(k)$ to within $3\times10^{-4}$ (Figure~\ref{fig:line}c). The weld
+therefore costs only a constant factor, independent of $n$.
 
 \subsection{From the walk to an algorithm}
 \label{sec:algorithm}
@@ -526,46 +571,73 @@ the exit becomes
   \bigl|\langle E|\mathrm{in}\rangle\bigr|^2 .
   \label{eq:average}
 \end{equation}
-The line is symmetric under the reflection $j\to 2n+1-j$, so every eigenstate
-is even or odd, and $|\langle\mathrm{out}|E\rangle|=|\langle\mathrm{in}|E\rangle|$. Write $p_E=|\langle E|\mathrm{in}\rangle|^2$. There are $2n+2$
-eigenstates and $\sum_E p_E=1$. A sum of squares of numbers that add up to one
-is smallest when the numbers are all equal (the Cauchy--Schwarz inequality), so
+The line is symmetric under $j\to 2n+1-j$, so every eigenstate is even or
+odd, and $|\langle\mathrm{out}|E\rangle|=|\langle\mathrm{in}|E\rangle|$. With
+$p_E=|\langle E|\mathrm{in}\rangle|^2$ there are $2n+2$ eigenstates and
+$\sum_E p_E=1$. A sum of squares of numbers that add up to one is smallest
+when they are all equal (Cauchy--Schwarz), so
 \begin{equation}
   \bar P=\sum_E p_E^2\;\ge\;\frac{1}{2n+2}.
   \label{eq:bound}
 \end{equation}
-In our simulations $\bar P$ approaches $1.5$ times this bound for large $n$.
 
 \paragraph{First peak.}
 The arrival time depends only on $n$, so one can also measure at $t=\tpeak$. This is much better: the
 success probability is $0.54$ at $n=10$ and $0.28$ at $n=40$, against $0.066$
-and $0.018$ for a random time. For large $n$ it falls like a power of $n$: a
+and $0.018$ for a random time, which is about $1.5$ times the bound of
+Eq.~\eqref{eq:bound}. For large $n$ it falls like a power of $n$: a
 fit over $150\le n\le400$ gives $n^{-0.63}$. The loss with $n$
 comes from the smearing of the front and not from the weld.
 
-\needspace{12\baselineskip}
 \paragraph{The walk as a circuit.}
 Our simulations measure evolution time and not oracle queries. To connect the
 two we built the circuit of~\cite{childs2003} for a small tree in Qiskit
-(Figure~\ref{fig:circuit}). The edges are coloured with three colours so that
-no vertex has two edges of the same colour. Then $A=A_1+A_2+A_3$, where $A_c$
-pairs up the vertices joined by colour $c$. The oracle for colour $c$ writes
-the neighbour $v_c(a)$ of a vertex $a$ into a second register,
-$V_c\ket{a,b}=\ket{a,b\oplus v_c(a)}$, and flips a flag $r$ if $a$ has no edge
-of that colour. The step $e^{-iA_c\tau}$ must then rotate $\ket{a,v_c(a)}$
-towards $\ket{v_c(a),a}$. This is $e^{-i\tau S}$, where $S$ swaps the two
-registers, and a second call of $V_c$ empties the second register again.
-Swapping twice does nothing, so $S$ has only the eigenvalues $\pm1$, and
-$e^{-i\tau S}$ just multiplies the two kinds of states by $e^{\mp i\tau}$. The
-circuit finds out which kind it has: $W$ turns every pair of qubits
-$(a_k,b_k)$ that changes sign under the swap into $\ket{11}$, Toffoli gates
-record in an ancilla whether the number of such pairs is even or odd, and
-$R_z(2\tau)$ on the ancilla applies the phase. For names of $m$ bits, one
-colour step costs two oracle calls and $2m$ CNOT, $2m$ Hadamard and $2m$
-Toffoli gates. The three colours are applied one after the other for a short
-time $t/s$, and this is repeated $s$ times (a product formula),
+(Figure~\ref{fig:circuit}).
+
+\begin{wrapfigure}[6]{r}{0.34\textwidth}
+  \centering
+  \vspace{-1.2em}
+  \begin{tikzpicture}[x=0.78cm,y=0.5cm,font=\scriptsize,
+      e1/.style={very thick,blue!60!black},
+      e2/.style={very thick,orange!80!black,densely dashed},
+      e3/.style={very thick,black!55,densely dotted}]
+    \node[root,minimum size=3.2mm] (in)  at (0,0) {};
+    \node[root,minimum size=3.2mm] (out) at (5,0) {};
+    \foreach \k/\y in {1/1,2/-1} {
+      \node[vtx,minimum size=3mm] (a\k) at (1,\y) {};
+      \node[vtx,minimum size=3mm] (d\k) at (4,\y) {};
+    }
+    \foreach \k/\y in {1/1.5,2/0.5,3/-0.5,4/-1.5} {
+      \node[vtx,minimum size=3mm] (b\k) at (2,\y) {};
+      \node[vtx,minimum size=3mm] (c\k) at (3,\y) {};
+    }
+    \draw[e1] (in)--(a1) (a2)--(b3) (b1)--(c2) (b2)--(c1) (b4)--(c4)
+              (d1)--(out) (c3)--(d2);
+    \draw[e2] (in)--(a2) (a1)--(b1) (b3)--(c2) (b2)--(c4) (b4)--(c3)
+              (c1)--(d1) (d2)--(out);
+    \draw[e3] (a1)--(b2) (a2)--(b4) (b1)--(c3) (b3)--(c1) (c2)--(d1)
+              (c4)--(d2);
+    \draw[e1] (0.4,-2.7)--(0.9,-2.7) node[right,text=black] {$A_1$};
+    \draw[e2] (2.0,-2.7)--(2.5,-2.7) node[right,text=black] {$A_2$};
+    \draw[e3] (3.6,-2.7)--(4.1,-2.7) node[right,text=black] {$A_3$};
+  \end{tikzpicture}
+\end{wrapfigure}
+The edges are coloured with three colours so that no vertex has two edges of
+the same colour (sketch on the right). Each colour $c$ then pairs up vertices,
+and $A=A_1+A_2+A_3$ with one matrix $A_c$ per colour. A step
+$e^{-iA_c\tau}$ of one colour only has to rotate each pair, in four stages.
+(i)~The oracle $V_c$ writes the partner $v_c(a)$ of a vertex $a$ into a second
+register, and sets a flag $r$ if $a$ has none. (ii)~The step is now
+$e^{-i\tau S}$, where $S$ swaps the two registers. $S$ has only the
+eigenvalues $\pm1$, and $W$ with Toffoli gates records in an ancilla which one
+applies. (iii)~$R_z(2\tau)$ on the ancilla gives the phase $e^{\mp i\tau}$.
+(iv)~The same gates in reverse and a second call of $V_c$ empty the ancilla
+and the second register. With $m$-bit names, one colour step costs two
+oracle calls and $2m$ CNOT, $2m$ Hadamard and $2m$ Toffoli gates. The colours
+are applied in turn for a time $t/s$, repeated $s$ times (a product
+formula),
 $e^{-iAt}\approx\bigl(e^{-iA_1t/s}\,e^{-iA_2t/s}\,e^{-iA_3t/s}\bigr)^{s}$,
-which uses $6s$ oracle calls.
+in $6s$ oracle calls.
 
 \begin{figure}[t]
   \centering
@@ -837,7 +909,7 @@ for its content.
     text.
   \item \textbf{Analysis.} Claude proposed the experiments of
     Sections~\ref{sec:crossing} to~\ref{sec:disorder} and carried out the
-    calculations behind them: the group velocity argument, the transmission
+    calculations behind them: the argument for the front speed, the transmission
     formula in Eq.~\eqref{eq:transmission} and its average $5/6$, the
     recursion for the random walk, the form of the fit in
     Eq.~\eqref{eq:disorder}, and the layout of the circuit in
