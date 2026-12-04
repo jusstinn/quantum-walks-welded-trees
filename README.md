@@ -19,7 +19,8 @@ produces the figures and the numbers quoted in the text.
 | `figures/` | All figures as PDF (used by the paper) and PNG (for slides and the poster) |
 | `common.py` | Shared helpers: the line model of the welded tree and the plot style |
 | `fig_welded.py` | Figure 3: diffusion against the quantum walk on the welded tree |
-| `fig_weld.py` | Figure 4b: transmission through the weld |
+| `fig_weld.py` | Figure 4c: transmission through the weld |
+| `fig_merge.py` | Poster figure, not in the paper: one step from two vertices, classical chances against quantum amplitudes |
 | `fig_scaling.py` | Figure 5: arrival time, success probability, classical cost |
 | `fig_circuit.py` | Figure 6: the walk as a Qiskit circuit with oracle calls |
 | `fig_disorder.py` | Figure 7: random vertex energies that break the symmetry |
